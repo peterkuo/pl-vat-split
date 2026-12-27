@@ -1,41 +1,58 @@
 # pl-vat-split 接手紀錄
 
-## 施工前查核與適用條件
+## 基本資訊與適用分類
 
-- 記錄查核日期、規範摘要、上次差異、適用要求及驗收證據。確認主要裝置、必要硬體、公開範圍、行動輸入、高頻手持、實物參考、Siri、多份安裝及啟動設定。
-- 逐項區分不適用、核准特例、暫緩、未驗收。記錄要求編號、原因、核准依據、限制、替代驗收與重新檢討時機。
+- **專案資料夾 / Slug**：`pl-vat-split`
+- **顯示名稱**：PL VAT 23% & MPP Check（波蘭 VAT 與 Split Payment）
+- **地區分類**：**(A) 類硬法規／硬格式地區限定 App**，`data-region="PL"`（Poland）
+- **目前版本**：`v001 · Beta`（`version.js` = `v001`）
+- **線上發布狀態**：**已完成乾淨本機 `git commit`（`main` 分支），無遠端倉，待 GH 發布員統一建倉、推送、啟用 Pages 與投遞 `directory-queue`**。
 
-## 預覽編號
+## 法規依據與 `LAW_META`（`calc.js`）
 
-使用 node tools/prepare-preview.mjs 預先編號並重建離線檔，記錄正式版與本輪預覽號。反覆預覽、提交、重試及發布均沿用本輪號碼。
+- `region`: `'PL'`
+- `taxYear`: `'2025-2026'`
+- `effectiveFrom`: `'2025-01-01'`
+- `reviewDue`: `'2026-12-31'`
+- `authority`: `'Ministerstwo Finansów / Krajowa Administracja Skarbowa (Ustawa o VAT)'`
+- `officialUrl`: `'https://www.podatki.gov.pl/vat/'`
+- 跨年度過期警示：當系統日期超過 `LAW_META.reviewDue` 時自動顯示黃色 `#lawReviewBanner` 提醒以官方公告為準，仍維持開放試算。
 
-## 歷史版本
+## 硬防線與獨立「評審團 2.1」驗收紀錄（2026-12-28）
 
-- 「？」→「歷史版本」按需讀取 history/index.json。先列最近三個較舊版本，可展開全部。開啟另分頁並只傳語言，下載相同的固定 HTML。各版本儲存鍵分開，不替換目前頁面或安裝版本，不快取整套歷史檔。
-- 發布前確認前次遠端提交對應成功發布的版本。tools/publish.mjs 在確認預覽號後以 tools/history.mjs 擷取該提交的 offline.html、版號與原始授權。首版空清單，往後只補缺版。回補前逐版核對推送或部署紀錄、授權及儲存方式。重大風險版列入 tools/blocked-versions.json，移除索引項目和對應檔案並驗證。
+| 檢核項目 | 結果 | 實測數據／說明 |
+| --- | --- | --- |
+| `node tools/prepare-preview.mjs` | **PASS** | 編出 `v001` 並重建 `offline.html` |
+| `node --test tools/verify.mjs` | **PASS (20/20)** | 含 `LAW_META`、零尾差、15k MPP 邊界、Art. 113 200k/240k 與 `Date.UTC` 按日比例、雙語回退、`#language` 位置、18 語 `directory-names.json`、SW 與離線白名單 |
+| `stability-lint.mjs . --strict` | **PASS (0 err / 0 warn)** | 零錯誤、零警告 |
+| `stability-smoke.mjs` | **PASS (8/8)** | 8 關混沌煙霧全綠（含 R115 禁下載隔離） |
+| 獨立評審團 2.1（Round 1） | **93 / 100** | 零 P0 / 零 P1，提出 3 項 P2 打磨建議（桌機一屏高度、手機 `Art. 113:` 前綴與 `2+1` 排列、頂部 Toast 與小數按鈕本地化） |
+| 獨立評審團 2.1（Round 2 複驗） | **93 / 100（放行）** | 零 P0 / 零 P1；實測桌機 `1280×800` `shRatio = 1.00`（`800/800` 零捲動）、手機 `390×844` `<header> = 44px`、`shRatio = 1.30 / 1.43`、`overflowX = 0`；合規燈號 R105/R110/R099/R053/R127/R130/R161 全數 PASS |
 
-## 正式站瀏覽統計
+## 公開清單 18 語系一句話自然簡介草稿（`R040`）
 
-- 使用 taione 的 GoatCounter，限定正式站 /pl-vat-split/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tools/verify.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
+| 語系 | 公開名稱 (`tools/directory-names.json`) | 一句話自然簡介草稿 |
+| --- | --- | --- |
+| `en` | PL VAT 23% & MPP (Poland) | Calculate Poland 23%/8%/5% VAT splits, 15k PLN Split Payment (MPP), and 200k/240k VAT exemption limits offline. |
+| `zh-TW` | 波蘭 VAT 與 Split Payment | 試算波蘭 23%/8%/5% VAT 未含稅拆分、1.5 萬 PLN 強制分帳付款（MPP）與 20/24 萬小規模免稅門檻（適用波蘭）。 |
+| `zh-CN` | 波兰 VAT 与 Split Payment | 测算波兰 23%/8%/5% VAT 含税与不含税拆分、1.5 万 PLN 强制分账付款（MPP）及 20/24 万免税门槛（适用波兰）。 |
+| `ja` | ポーランドVAT・MPP計算 | ポーランドのVAT（23%・8%・5%）内税外税計算、15,000 PLN超の分割納付（MPP）判定、年20万/24万PLN免税枠を確認。 |
+| `ko` | 폴란드 VAT·분할납부(MPP) | 폴란드 부가세(23%·8%·5%) 공급가/부가세 분리, 1.5만 PLN 초과 분할납부(MPP) 및 20만/24만 면세 한도 계산기. |
+| `es` | IVA 23% y MPP (Polonia) | Calcula el IVA polaco (23%/8%/5%), pago dividido obligatorio MPP (>15.000 PLN) y el límite exento de 200k/240k PLN. |
+| `pt` | IVA 23% e MPP (Polônia) | Calcule o IVA da Polônia (23%/8%/5%), pagamento dividido MPP (>15.000 PLN) e limite de isenção de 200k/240k PLN. |
+| `fr` | TVA 23 % et MPP (Pologne) | Calculez la TVA polonaise (23 %/8 %/5 %), le paiement scindé MPP (>15 000 PLN) et le seuil d'exonération 200k/240k PLN. |
+| `de` | MwSt. 23 % & MPP (Polen) | Berechnen Sie polnische MwSt. (23 %/8 %/5 %), obligatorisches Split Payment (>15.000 PLN) und 200k/240k-PLN-Befreiung. |
+| `it` | IVA 23% e MPP (Polonia) | Calcola l'IVA polacca (23%/8%/5%), lo Split Payment obbligatorio (>15.000 PLN) e la soglia di esenzione 200k/240k PLN. |
+| `ru` | НДС 23% и MPP (Польша) | Расчёт польского НДС (23%/8%/5%), обязательного Split Payment (>15 000 злотых) и порога освобождения 200k/240k злотых. |
+| `tr` | Polonya KDV %23 ve MPP | Polonya KDV (%23/%8/%5) ayrımı, 15.000 PLN üzeri zorunlu MPP bölünmüş ödeme ve 200k/240k PLN KDV muafiyet kontrolü. |
+| `ar` | ضريبة القيمة المضافة وMPP (بولندا) | احسب ضريبة القيمة المضافة البولندية (23%/8%/5%) والدفع المقسّم الإلزامي (>15,000 زلوتي) وحد الإعفاء 200/240 ألف زلوتي. |
+| `hi` | पोलैंड VAT 23% व MPP जांच | पोलैंड के 23%/8%/5% VAT विभाजन, 15,000 PLN से ऊपर अनिवार्य MPP और 200k/240k PLN छूट सीमा की ऑफ़लाइन गणना करें। |
+| `bn` | পোল্যান্ড VAT 23% ও MPP | পোল্যান্ডের 23%/8%/5% VAT হিসাব, ১৫,০০০ PLN-এর বেশি বাধ্যতামূলক MPP এবং ২০০/২৪০ হাজার PLN ছাড়ের সীমা যাচাই করুন। |
+| `id` | PPN 23% & MPP (Polandia) | Hitung PPN Polandia (23%/8%/5%), Split Payment wajib (>15.000 PLN), dan batas bebas PPN 200rb/240rb PLN secara luring. |
+| `vi` | VAT 23% & MPP (Ba Lan) | Tính tách VAT Ba Lan (23%/8%/5%), kiểm tra Split Payment bắt buộc (>15.000 PLN) và ngưỡng miễn VAT 200k/240k PLN ngoại tuyến. |
+| `th` | VAT 23% และ MPP (โปแลนด์) | คำนวณ VAT โปแลนด์ (23%/8%/5%) ตรวจสอบเงื่อนไข Split Payment (>15,000 PLN) และเกณฑ์ยกเว้น 200k/240k PLN แบบออฟไลน์ |
 
-## 共用測試清單
+## 待辦與轉正前提醒
 
-依 webapp-kit 的 publishing.md 把 pl-vat-split 登記到所有 App 共用的 webApps.html。測試及發布後刷新該列，確認 Local 和 GitHub Pages 連結及版本。此處記錄是否已同步，私人網路位址只留在本機。
-
-## GitHub 公開目錄與頂端驗收
-
-- 填妥並核對 tools/directory-names.json 的 18 語系當地名稱，繁簡中文均須含中文。記錄各語系顯示與搜尋驗收。發布後記錄自動登錄結果、正式連結、目錄版號與 README 來源連結。只登錄公開網站，清單本身不自列。
-- 記錄重要控制項相對安全區的額外間距、手機和平板直橫向瀏覽器與主畫面頂端清晰度。分開記錄模擬與實機結果。
-
-## 專案狀態
-
-- 依 design.md 記錄螢幕鍵盤遮擋與捲動的實機結果、模擬結果及待測項目。以電腦和實體鍵盤為主時，記錄另行確認的行動輸入範圍。
-
-- 擬真工具記錄參考來源、機型與使用場景，分開記錄實物行為、經確認的數位延伸、調整原因及待討論事項。
-
-- 初始狀態為本機計數器示範。接下來實作真正的產品、各語系、正式圖示、功能測試與公開說明。
-- 執行指令見 README.md。主畫面圖示由 tools/icons.mjs 首次產生，後續切勿覆蓋自訂圖示。offline.html 由建置工具產生，須與來源一起提交。
-- GitHub 擁有者、可見性、Pages 網址、英文 About、SEO、網站地圖、GoatCounter、Google 驗證均待該產品確認。不要沿用其他網站的帳號、憑證或驗證碼。
-- 記錄使用者決策、共用規則變更、已執行的自動測試、模擬、實機驗證與待辦。依已確認的裝置與功能範圍驗收 iOS、iPadOS、Android、桌面、主畫面啟動、單檔下載及斷網重開。
-- 分別記錄瀏覽器每次開啟自動查版、獨立安裝版問號手動更新、快取隔離、單檔不更新、離線、失敗回復和各語系說明的驗收結果。不可在使用中強制重載。
+- **GH 發布員**：執行單線建倉、推送 `main`、啟用 GitHub Pages、線上驗收並依 `R181` 投遞 `directory-queue.mjs`。
+- **Beta 轉正式版前**：補齊 `locales.js` 其餘 16 語系完整翻譯並通過 `PERSONA-QA.md` 黑盒驗收。

@@ -1,6 +1,6 @@
 {
-  "name": "pl-vat-split",
-  "short_name": "pl-vat-split",
+  "name": "PL VAT 23% & MPP Check",
+  "short_name": "PL VAT & MPP",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

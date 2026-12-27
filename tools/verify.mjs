@@ -9,6 +9,7 @@ import { isAllowedPreviewFile } from './preview.mjs';
 import { validateDirectoryNames } from './directory-names.mjs';
 
 const { messages, detectLanguage } = createRequire(import.meta.url)('../locales.js');
+const calc = createRequire(import.meta.url)('../calc.js');
 const read = file => readFileSync(file,'utf8').replaceAll('\r\n','\n');
 
 test('manual update instructions require a visible update control', () => {
@@ -19,17 +20,83 @@ test('manual update instructions require a visible update control', () => {
   assert.doesNotMatch(read('offline.html'), /data-text="(?:updates|browserUpdates|downloadHelp)"/);
 });
 
-test('18 languages, complete labels and primary language fallback', () => {
-  assert.equal(Object.keys(messages).length,18);
+test('(A)-class PL-only pl + en languages, complete labels, R127 dialog language placement, and primary language fallback', () => {
+  assert.deepEqual(Object.keys(messages).sort(), ['en', 'pl']);
   for (const [lang, t] of Object.entries(messages)) {
-    assert.equal(detectLanguage([lang]),lang);
-    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(),lang+' '+field);
-    for (const [,field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field],field);
+    assert.equal(detectLanguage([lang]), lang);
+    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(), lang + ' ' + field);
+    for (const [, field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field], lang + ' ' + field);
   }
-  assert.equal(detectLanguage(['pl-PL','pt-BR']),'en');
-  assert.equal(detectLanguage(['zh-Hant-CN']),'zh-TW');
-  assert.equal(detectLanguage(['zh-Hans-HK']),'zh-CN');
-  assert.equal(detectLanguage([], 'fr-CA'),'fr');
+  assert.equal(detectLanguage(['pl-PL', 'en-US']), 'pl');
+  assert.equal(detectLanguage(['en-GB', 'pl']), 'en');
+  assert.equal(detectLanguage(['zh-TW', 'pl']), 'en');
+  assert.equal(detectLanguage(['de-DE', 'pl']), 'en');
+  assert.equal(detectLanguage([], 'pl-PL'), 'pl');
+  const page = read('index.html');
+  assert.match(page, /<html\b[^>]*data-region="PL"/);
+  assert.doesNotMatch(page.match(/<header\b[\s\S]*?<\/header>/)?.[0] || '', /id="language"/);
+  assert.match(page, /<dialog\b[^>]*aria-labelledby="guide"[\s\S]*?id="language"[\s\S]*?<\/dialog>/);
+});
+
+test('LAW_META, reviewDue banner logic, zero-cent VAT split, MPP 15k boundary & Art. 113 pro-rata threshold', () => {
+  assert.equal(calc.LAW_META.region, 'PL');
+  assert.equal(calc.LAW_META.taxYear, '2025-2026');
+  assert.match(calc.LAW_META.effectiveFrom, /^\d{4}-\d{2}-\d{2}$/);
+  assert.match(calc.LAW_META.reviewDue, /^\d{4}-\d{2}-\d{2}$/);
+  assert.ok(calc.LAW_META.authority.length > 5);
+  assert.match(calc.LAW_META.officialUrl, /^https:\/\//);
+  assert.equal(calc.isReviewOverdue('2026-12-28'), false);
+  assert.equal(calc.isReviewOverdue('2027-01-01'), true);
+
+  // Integer grosze zero-cent conservation across 23%, 8%, 5%
+  for (const rate of [23, 8, 5]) {
+    for (const dir of ['grossToNet', 'netToGross']) {
+      for (const amt of [0, 1, 99, 12_345, 1_500_000, 1_500_001, 2_499_999]) {
+        const res = calc.calculateVatSplit(amt, rate, dir);
+        assert.equal(res.netGrosze + res.vatGrosze, res.grossGrosze);
+      }
+    }
+  }
+
+  // Exact 15,000.00 PLN vs 15,000.01 PLN MPP boundary (Art. 108a)
+  const exact15k = calc.evaluatePlVat({ amountPln: '15000.00', vatRate: 23, dir: 'grossToNet', isB2B: true, isAnnex15: true });
+  assert.equal(exact15k.mpp.mandatory, false);
+  assert.equal(exact15k.mpp.checks.exact15k, true);
+  assert.equal(exact15k.mpp.status, 'voluntary');
+
+  const over15k = calc.evaluatePlVat({ amountPln: '15000,01', vatRate: 23, dir: 'grossToNet', isB2B: true, isAnnex15: true });
+  assert.equal(over15k.mpp.mandatory, true);
+  assert.equal(over15k.mpp.status, 'mandatory');
+  assert.equal(over15k.vat.netGrosze + over15k.vat.vatGrosze, 1_500_001);
+
+  const noAnnex15 = calc.evaluatePlVat({ amountPln: '25000', vatRate: 23, dir: 'grossToNet', isB2B: true, isAnnex15: false });
+  assert.equal(noAnnex15.mpp.mandatory, false);
+  assert.equal(noAnnex15.mpp.status, 'voluntary');
+
+  const b2c = calc.evaluatePlVat({ amountPln: '25000', vatRate: 23, dir: 'grossToNet', isB2B: false, isAnnex15: true });
+  assert.equal(b2c.mpp.mandatory, false);
+  assert.equal(b2c.mpp.status, 'not_applicable');
+
+  // Art. 113 exemption thresholds: 2025 (200k) vs 2026 (240k) & Date.UTC pro-rata
+  const ex2025 = calc.evaluateExemption({ exemptionYear: 2025, ytdNetGrosze: 19_000_000, currentNetGrosze: 1_500_000 });
+  assert.equal(ex2025.effectiveLimitGrosze, 20_000_000);
+  assert.equal(ex2025.exceeded, true);
+
+  const ex2026 = calc.evaluateExemption({ exemptionYear: 2026, ytdNetGrosze: 19_000_000, currentNetGrosze: 1_500_000 });
+  assert.equal(ex2026.effectiveLimitGrosze, 24_000_000);
+  assert.equal(ex2026.exceeded, false);
+
+  const proRata = calc.evaluateExemption({
+    exemptionYear: 2026,
+    midYearEnabled: true,
+    startDate: '2026-07-01',
+    ytdNetGrosze: 0,
+    currentNetGrosze: 12_098_630
+  });
+  assert.equal(proRata.daysInYear, 365);
+  assert.equal(proRata.activeDays, 184);
+  assert.equal(proRata.effectiveLimitGrosze, 12_098_630);
+  assert.equal(proRata.exceeded, false);
 });
 
 test('one portable file with same version and full license', () => {
@@ -60,7 +127,7 @@ test('one portable file with same version and full license', () => {
   assert.doesNotMatch(staticHtml, /google-site-verification/i);
   assert.doesNotMatch(html, /goatcounter/i);
   assert.match(html, /id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer"/);
-  assert.match(html, /id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=[^"&]+&amp;lang=en"/);
+  assert.match(html, /id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=pl-vat-split(?:&amp;v=v\d{3,})?&amp;lang=en"/);
   const indexHtml = read('index.html');
   const fbVerMatch = /https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"'<>]*?(?:\?|&amp;|&)v=(v\d{3,})/.exec(indexHtml);
   if (fbVerMatch) assert.equal(fbVerMatch[1], release, 'feedback ?v= must match version.js (R142)');
@@ -107,9 +174,7 @@ test('Help distinguishes browser and installed updates from fixed offline files'
     assert.ok(t.updates.includes(t.checkUpdate) && t.downloadHelp.includes('HTML'));
     assert.ok(t.updates && t.browserUpdates && t.updates !== t.browserUpdates && t.fixedVersion.includes('HTML'));
   }
-  assert.equal(messages['zh-TW'].checkUpdate,'檢查更新並安裝');
   assert.match(page, /<dialog\b(?:(?!<\/dialog>)[\s\S])*id="update"/);
-  assert.match(messages['zh-TW'].fixedVersion, /即使連網也不會自動更新/);
 });
 
 test('a download keeps the blank HTML for the displayed release', async () => {
@@ -202,7 +267,7 @@ test('reserve extra space below the top inset', () => {
 
 test('localized public directory names', t => {
   const names = JSON.parse(read('tools/directory-names.json'));
-  assert.deepEqual(Object.keys(names).sort(), Object.keys(messages).sort());
+  assert.equal(Object.keys(names).length, 18);
   if (Object.values(names).every(name => name === '')) {
     return t.skip('Starter only. Fill all 18 names in tools/directory-names.json before publishing.');
   }
