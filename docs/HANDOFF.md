@@ -56,3 +56,11 @@
 
 - **GH 發布員**：執行單線建倉、推送 `main`、啟用 GitHub Pages、線上驗收並依 `R181` 投遞 `directory-queue.mjs`。
 - **Beta 轉正式版前**：補齊 `locales.js` 其餘 16 語系完整翻譯並通過 `PERSONA-QA.md` 黑盒驗收。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-27T16:56:28.973Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/pl-vat-split（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/pl-vat-split/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs pl-vat-split --sync --queue` 投遞至 `webApps` 待合批收錄。
