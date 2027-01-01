@@ -1,0 +1,181 @@
+{
+  "amount": {
+    "digits": 2,
+    "decimal": ".",
+    "group": ",",
+    "allowGrouping": false,
+    "allowSpaceGrouping": false,
+    "signed": false,
+    "empty": null,
+    "zero": 0,
+    "grouped": [
+      "15,000.01",
+      null
+    ],
+    "min": "0",
+    "max": "100000000000",
+    "extra": [
+      [
+        "0",
+        0
+      ],
+      [
+        "15000.00",
+        1500000
+      ],
+      [
+        "15000.01",
+        1500001
+      ],
+      [
+        "20000.00",
+        2000000
+      ],
+      [
+        "-0.01",
+        null
+      ],
+      [
+        "15000.001",
+        null
+      ]
+    ],
+    "basis": "PL-VAT-PLN: Strict non-negative PLN parser (0.00..1000000000.00, 2dp grosze, ungrouped, unsigned)"
+  },
+  "fields": {
+    "amountField": {
+      "field": "amountPln",
+      "outputId": "grossGrosze",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "20000.00",
+        2460000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-0.01",
+          null
+        ],
+        [
+          "1000000000.01",
+          null
+        ],
+        [
+          "20,000.00",
+          null
+        ],
+        [
+          "20000.123",
+          null
+        ]
+      ],
+      "basis": "Invoice amount in PLN (0.00..1000000000.00, ungrouped, <=2dp)"
+    },
+    "ytdNetField": {
+      "field": "ytdNetPln",
+      "outputId": "projectedYtdNetGrosze",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "160000.00",
+        18000000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-1.00",
+          null
+        ],
+        [
+          "1000000000.01",
+          null
+        ],
+        [
+          "160,000.00",
+          null
+        ],
+        [
+          "160000.999",
+          null
+        ]
+      ],
+      "basis": "Prior YTD net turnover in PLN (0.00..1000000000.00, ungrouped, <=2dp)"
+    },
+    "activeDaysField": {
+      "field": "activeDays",
+      "outputId": "effectiveExemptionLimitGrosze",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "365",
+        24000000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "0",
+          null
+        ],
+        [
+          "366",
+          null
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "182.5",
+          null
+        ]
+      ],
+      "basis": "Active calendar days in tax year (integer 1..365 for Art. 113 ust. 9 pro-rata)"
+    }
+  },
+  "boundaries": {
+    "mpp15kCliff": {
+      "field": "amountPln",
+      "outputId": "mppMandatory",
+      "evaluationDate": "2026-06-01",
+      "before": [
+        "12195.11",
+        false
+      ],
+      "at": [
+        "12195.12",
+        false
+      ],
+      "after": [
+        "12195.13",
+        true
+      ],
+      "basis": "Art. 108a ust. 1a MPP threshold (23% net->gross): net 12,195.11 (gross 14,999.99) & 12,195.12 (gross 15,000.00) voluntary; 12,195.13 (gross 15,000.01) mandatory"
+    },
+    "art113Limit2026": {
+      "field": "ytdNetPln",
+      "outputId": "exemptionExceeded",
+      "evaluationDate": "2026-06-01",
+      "before": [
+        "219999.99",
+        false
+      ],
+      "at": [
+        "220000.00",
+        false
+      ],
+      "after": [
+        "220000.01",
+        true
+      ],
+      "basis": "Art. 113 ust. 1 2026 limit 240,000.00 PLN net: 220,000.00 + 20,000.00 = 240,000.00 within limit; +0.01 exceeds"
+    }
+  }
+}

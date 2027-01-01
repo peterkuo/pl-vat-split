@@ -1,22 +1,26 @@
 <!doctype html>
-<html lang="en" data-region="PL">
+<html lang="pl" data-region="PL">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="Poland VAT (23%/8%/5%) net/gross split, PLN 15,000 mandatory Split Payment (MPP, Art. 108a) check, and PLN 200k/240k VAT exemption threshold (Art. 113) offline calculator.">
+  <meta name="theme-color" content="#b91c1c">
+  <meta name="description" content="Poland 2026 VAT (23%/8%/5%/0%) net/gross split in exact grosze, mandatory Split Payment (MPP > PLN 15,000.00 B2B Annex 15, Art. 108a), and Art. 113 VAT exemption monitor (PLN 240,000 in 2026 / PLN 200,000 in 2025).">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="PL VAT 23% &amp; MPP Check">
-  <meta property="og:description" content="Calculate Poland 23%/8%/5% VAT net/gross split, PLN 15k Split Payment (MPP), and PLN 200k/240k VAT exemption limit offline.">
-  <title>PL VAT 23% &amp; MPP Check</title>
+  <meta property="og:title" content="PL VAT 23%/8%/5%/0% &amp; MPP (2026)">
+  <meta property="og:description" content="Offline Poland 2026 VAT net/gross calculator (23%/8%/5%/0%), PLN 15,000.00 mandatory Split Payment (MPP) checker, and Art. 113 PLN 240k exemption monitor.">
+  <title>PL VAT 23%/8%/5%/0% &amp; MPP (2026)</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://taione.goatcounter.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icons/app-192.png">
+  <link rel="icon" href="./icons/app-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="./icons/app-180.png">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-shell.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
@@ -25,311 +29,235 @@
   <!-- /web:head -->
 </head>
 <body>
-  <main>
+  <a class="skip-link" href="#main" data-text="skipToMain">Przejdź do kalkulatora</a>
+  <main id="main">
     <header class="topbar">
       <div class="brand">
         <div class="title-row">
-          <strong id="appTitle">PL VAT 23% &amp; MPP</strong>
-          <span class="region-badge" data-text="regionBadge">PL · Poland</span>
+          <svg class="brand-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="5"></rect>
+            <path d="M7 9h10M7 15h6M16 13v4M14 15h4" fill="none"></path>
+          </svg>
+          <strong data-text="appName">PL VAT 23%/8%/5%/0% i MPP</strong>
         </div>
-        <span class="ver-wrap" dir="ltr">
-          <small id="version"></small>
-          <small class="beta-tag">· Beta</small>
-          <small class="byline">by TaiOne</small>
-        </span>
+        <span class="sub" data-text="appSub">Netto ↔ Brutto · Próg MPP &gt; 15 000 zł · Limit art. 113 (240 tys. zł)</span>
       </div>
-      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      <div class="top-actions">
+        <label class="sr-only" for="langSelect" data-text="langLabel">Język</label>
+        <select id="langSelect" class="lang-select" aria-label="Language">
+          <option value="pl" selected>PL</option>
+          <option value="en">EN</option>
+          <option value="zh-TW">繁體中文</option>
+        </select>
+        <a id="offline" class="btn-ghost" href="./offline.html" download="pl-vat-split-offline.html" data-text="offlineSave" data-title="offlineTitle">Wersja offline</a>
+        <button id="aboutBtn" type="button" class="btn-ghost" data-text="about">O aplikacji</button>
+      </div>
     </header>
 
-    <div id="lawReviewBanner" class="law-review-banner" role="status" hidden></div>
+    <div class="law-banner" role="note">
+      <span class="law-pill" data-text="lawBadge">KAS / MF 2026 (Ustawa o VAT) · Stawki 23% / 8% / 5% / 0% · MPP &gt; 15 000 zł brutto · Limit art. 113: 240 000 zł</span>
+    </div>
 
-    <nav class="tabs" role="tablist" aria-label="Views">
-      <button id="tabCalc" type="button" role="tab" aria-selected="true" aria-controls="panelInputs" data-text="tabCalc">Calculator</button>
-      <button id="tabReport" type="button" role="tab" aria-selected="false" aria-controls="panelReport" data-text="tabReport">VAT &amp; MPP Report</button>
-    </nav>
+    <div id="alertHost" class="alert-host" aria-live="polite"></div>
 
-    <div class="workspace">
-      <section id="panelInputs" class="panel is-active" aria-labelledby="tabCalc">
-        <div class="mobile-live-strip" aria-live="polite">
-          <div class="strip-nums">
-            <div><span data-text="liveNet">Net</span><strong id="mNet" class="num" dir="ltr">0.00 PLN</strong></div>
-            <div><span data-text="liveVat">VAT</span><strong id="mVat" class="num" dir="ltr">0.00 PLN</strong></div>
-            <div><span data-text="liveGross">Gross</span><strong id="mGross" class="num accent-text" dir="ltr">0.00 PLN</strong></div>
+    <section class="mobile-summary-strip" aria-label="Podsumowanie VAT i MPP">
+      <div class="ms-item"><span data-text="msGross">Brutto</span><strong id="msGrossVal">24 600,00 zł</strong></div>
+      <div class="ms-item"><span data-text="msVat">VAT</span><strong id="msVatVal">4 600,00 zł</strong></div>
+      <div class="ms-item"><span data-text="msMpp">MPP</span><strong id="msMppVal">Obowiązkowy</strong></div>
+    </section>
+
+    <div class="calc-grid">
+      <section class="panel inputs-panel" aria-labelledby="inputsHeading">
+        <div class="section-head">
+          <h1 id="inputsHeading" data-text="inputsHeading">Parametry faktury VAT i MPP (PLN)</h1>
+          <button id="resetBtn" type="button" class="btn-sm" data-text="resetBtn">Resetuj</button>
+        </div>
+
+        <div class="preset-row" role="group" aria-label="Przykłady">
+          <button type="button" class="chip" data-preset="mppMandatory23" data-text="presetMpp23">23% MPP (20 tys.)</button>
+          <button type="button" class="chip" data-preset="cliff1500001" data-text="presetCliff">Próg 15 000,01 zł</button>
+          <button type="button" class="chip" data-preset="reduced8Build" data-text="preset8Build">8% Zał. 15</button>
+          <button type="button" class="chip" data-preset="exportZero0" data-text="presetZero0">0% Eksport / WDT</button>
+        </div>
+
+        <div class="fields-grid">
+          <div class="field">
+            <label for="amountPln" data-text="lblAmount">Kwota faktury (PLN)</label>
+            <input id="amountPln" name="amountPln" type="text" inputmode="decimal" autocomplete="off" value="20000.00">
+            <small class="hint" data-text="hintAmount">Kwota netto lub brutto w PLN (bez spacji, maks. 2 miejsca).</small>
           </div>
-          <div class="strip-badges">
-            <span id="mMppBadge" class="pill-badge is-mandatory">MANDATORY MPP</span>
-            <span id="mLimitBadge" class="pill-badge is-ok">72.9%</span>
+          <div class="field">
+            <label for="vatRatePct" data-text="lblVatRate">Stawka VAT (%)</label>
+            <select id="vatRatePct" name="vatRatePct">
+              <option value="23" selected data-text="optRate23">23% (Podstawowa)</option>
+              <option value="8" data-text="optRate8">8% (Obniżona)</option>
+              <option value="5" data-text="optRate5">5% (Żywność / książki)</option>
+              <option value="0" data-text="optRate0">0% (Eksport / WDT)</option>
+            </select>
+            <small class="hint" data-text="hintVatRate">Ustawowe stawki z art. 41 i 146ef ustawy o VAT.</small>
+          </div>
+          <div class="field field-wide">
+            <label for="calcDirection" data-text="lblDirection">Kierunek przeliczenia</label>
+            <select id="calcDirection" name="calcDirection">
+              <option value="netToGross" selected data-text="optNetToGross">Netto → Brutto (+VAT)</option>
+              <option value="grossToNet" data-text="optGrossToNet">Brutto → Netto (wyciągnij)</option>
+            </select>
+            <small class="hint" data-text="hintDirection">Dokładność co do 1 grosza (zaokrąglenie HALF_UP).</small>
+          </div>
+          <div class="field field-wide">
+            <label for="isB2B" data-text="lblIsB2B">Strony transakcji (art. 108a)</label>
+            <select id="isB2B" name="isB2B">
+              <option value="yes" selected data-text="optB2BYes">B2B (czynni podatnicy VAT)</option>
+              <option value="no" data-text="optB2BNo">B2C (konsument / nie-VAT)</option>
+            </select>
+            <small class="hint" data-text="hintIsB2B">MPP dotyczy wyłącznie transakcji między podatnikami VAT (B2B).</small>
+          </div>
+          <div class="field field-wide">
+            <label for="isAnnex15" data-text="lblIsAnnex15">Towary lub usługi z Załącznika nr 15</label>
+            <select id="isAnnex15" name="isAnnex15">
+              <option value="yes" selected data-text="optAnnexYes">Tak — Załącznik nr 15</option>
+              <option value="no" data-text="optAnnexNo">Nie — poza Zał. nr 15</option>
+            </select>
+            <small class="hint" data-text="hintIsAnnex15">Elektronika, stal, paliwa, części aut, roboty budowlane itp.</small>
+          </div>
+          <div class="field">
+            <label for="exemptionYear" data-text="lblExYear">Rok limitu art. 113</label>
+            <select id="exemptionYear" name="exemptionYear">
+              <option value="2026" selected data-text="optYear2026">2026 (240 000 zł)</option>
+              <option value="2025" data-text="optYear2025">2025 (200 000 zł)</option>
+            </select>
+            <small class="hint" data-text="hintExYear">Od 1.01.2026 r. limit zwolnienia wynosi 240 tys. zł netto.</small>
+          </div>
+          <div class="field">
+            <label for="ytdNetPln" data-text="lblYtdNet">Obrót netto narastająco (PLN)</label>
+            <input id="ytdNetPln" name="ytdNetPln" type="text" inputmode="decimal" autocomplete="off" value="160000.00">
+            <small class="hint" data-text="hintYtdNet">Dotychczasowa sprzedaż netto od początku roku.</small>
+          </div>
+          <div class="field">
+            <label for="activeDays" data-text="lblActiveDays">Aktywne dni w roku (1–365)</label>
+            <input id="activeDays" name="activeDays" type="text" inputmode="numeric" autocomplete="off" value="365">
+            <small class="hint" data-text="hintActiveDays">365 = pełny rok; mniej = proporcja z art. 113 ust. 9.</small>
+          </div>
+          <div class="field">
+            <label for="excludedSector" data-text="lblExcluded">Branża wyłączona (art. 113 ust. 13)</label>
+            <select id="excludedSector" name="excludedSector">
+              <option value="no" selected data-text="optExclNo">Nie (standardowa)</option>
+              <option value="yes" data-text="optExclYes">Tak (wyłączona)</option>
+            </select>
+            <small class="hint" data-text="hintExcluded">Doradztwo, prawo, jubilerstwo, akcyza: VAT od 1. sprzedaży.</small>
           </div>
         </div>
 
-        <div class="card">
-          <h1 class="card-title" data-text="cardInvoiceTitle">Invoice VAT &amp; Split Payment (MPP)</h1>
-
-          <div class="field">
-            <label for="amountInput" class="label" data-text="amountLabel">Invoice Amount (PLN)</label>
-            <div class="input-box">
-              <input id="amountInput" type="text" inputmode="decimal" size="1" autocomplete="off" dir="ltr" value="15000.01">
-              <span class="unit-tag" dir="ltr">PLN</span>
-            </div>
-            <div class="preset-row" role="group" aria-label="Quick amounts">
-              <button type="button" class="preset-btn" data-preset="1000">1 000</button>
-              <button type="button" class="preset-btn" data-preset="5000">5 000</button>
-              <button type="button" class="preset-btn" data-preset="15000">15 000</button>
-              <button type="button" class="preset-btn" data-preset="15000.01" data-text="preset15k01">15,000.01</button>
-              <button type="button" class="preset-btn" data-preset="25000">25 000</button>
-            </div>
+        <div class="storage-bar">
+          <label class="toggle-label">
+            <input id="saveToggle" type="checkbox">
+            <span data-text="saveToggle">Zapisuj w tej przeglądarce</span>
+          </label>
+          <div class="clear-controls">
+            <button id="clearSavedBtn" type="button" class="btn-sm" hidden data-text="clearSaved">Wyczyść zapisane</button>
+            <button id="confirmClearBtn" type="button" class="btn-sm btn-danger" hidden data-text="confirmClear">Potwierdź?</button>
+            <button id="cancelClearBtn" type="button" class="btn-sm" hidden data-text="cancelBtn">Anuluj</button>
           </div>
-
-          <div class="field">
-            <span class="label" data-text="dirLabel">Calculation direction</span>
-            <div class="seg-2" role="group">
-              <button id="dirGrossToNet" type="button" class="seg-btn" data-dir="grossToNet" aria-pressed="true" data-text="dirGrossToNet">Gross → Net (Extract VAT)</button>
-              <button id="dirNetToGross" type="button" class="seg-btn" data-dir="netToGross" aria-pressed="false" data-text="dirNetToGross">Net → Gross (+VAT)</button>
-            </div>
-          </div>
-
-          <div class="field">
-            <span class="label" data-text="vatRateLabel">VAT rate</span>
-            <div class="seg-3" role="group">
-              <button type="button" class="rate-btn" data-rate="23" aria-pressed="true">
-                <strong>23%</strong>
-                <small data-text="rate23Sub">Standard</small>
-              </button>
-              <button type="button" class="rate-btn" data-rate="8" aria-pressed="false">
-                <strong>8%</strong>
-                <small data-text="rate8Sub">Reduced</small>
-              </button>
-              <button type="button" class="rate-btn" data-rate="5" aria-pressed="false">
-                <strong>5%</strong>
-                <small data-text="rate5Sub">Basic food / books</small>
-              </button>
-            </div>
-          </div>
-
-          <div class="field">
-            <span class="label" data-text="mppFlagsLabel">Mandatory MPP triggers (Art. 108a sec. 1a)</span>
-            <div class="toggle-stack">
-              <button id="toggleB2B" type="button" class="check-btn" aria-pressed="true">
-                <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6.5"/></svg>
-                <span data-text="flagB2B">B2B transaction (active VAT payers)</span>
-              </button>
-              <button id="toggleAnnex15" type="button" class="check-btn" aria-pressed="true">
-                <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6.5"/></svg>
-                <span data-text="flagAnnex15">Goods or services listed in Annex 15</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-head-row">
-            <h2 class="card-title" data-text="cardThresholdTitle">VAT Exemption Threshold (Art. 113)</h2>
-            <div class="year-pills" role="group" aria-label="Tax year">
-              <button id="year2026Btn" type="button" class="year-pill" data-year="2026" aria-pressed="true" data-text="year2026">2026 (240k PLN)</button>
-              <button id="year2025Btn" type="button" class="year-pill" data-year="2025" aria-pressed="false" data-text="year2025">2025 (200k PLN)</button>
-            </div>
-          </div>
-
-          <div class="field">
-            <label for="ytdInput" class="label" data-text="ytdLabel">Prior YTD net turnover (PLN)</label>
-            <div class="input-box">
-              <input id="ytdInput" type="text" inputmode="decimal" size="1" autocomplete="off" dir="ltr" value="160000">
-              <span class="unit-tag" dir="ltr">PLN</span>
-            </div>
-          </div>
-
-          <details id="exemptionExtras" class="extras-details">
-            <summary data-text="midYearToggle">Started business mid-year (day pro-rata)</summary>
-            <div class="extras-body">
-              <button id="toggleMidYear" type="button" class="check-btn" aria-pressed="false">
-                <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6.5"/></svg>
-                <span data-text="startDateLabel">Business start date (Art. 113 sec. 9)</span>
-              </button>
-              <div id="startDateWrap" class="input-box" hidden>
-                <input id="startDateInput" type="date" size="1" dir="ltr" value="2026-07-01">
-              </div>
-              <button id="toggleExcluded" type="button" class="check-btn" aria-pressed="false">
-                <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6.5"/></svg>
-                <span data-text="excludedToggle">Excluded sector (Art. 113 sec. 13)</span>
-              </button>
-              <p class="muted-note" data-text="excludedHint"></p>
-            </div>
-          </details>
-        </div>
-
-        <div class="action-row">
-          <button id="loadSampleBtn" type="button" class="btn-secondary" data-text="loadSample">Load sample</button>
-          <button id="copySummaryBtn" type="button" class="btn-secondary">
-            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            <span data-text="copySummary">Copy summary</span>
-          </button>
-          <button id="resetBtn" type="button" class="btn-ghost-danger" data-text="resetBtn">Reset</button>
         </div>
       </section>
 
-      <section id="panelReport" class="panel right-col" aria-labelledby="tabReport">
-        <article id="resultSheet" class="report-sheet" aria-live="polite">
-          <div class="report-head">
-            <div>
-              <h2 class="report-title" data-text="reportHeading">Poland VAT &amp; Split Payment (MPP) Summary</h2>
-              <p class="report-sub" data-text="reportRegionTag">Poland · VAT Act (Art. 108a &amp; Art. 113)</p>
-            </div>
-            <div class="report-head-actions">
-              <span id="mppStatusBadge" class="pill-badge is-mandatory">MANDATORY MPP</span>
-              <button id="printReportBtn" type="button" class="btn-primary btn-compact">
-                <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="6" y="14" width="12" height="7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/></svg>
-                <span data-text="printReport">Print / A4 PDF</span>
-              </button>
-            </div>
+      <section class="panel results-panel" aria-labelledby="resultsHeading">
+        <div class="section-head">
+          <h2 id="resultsHeading" data-text="resultsHeading">Rozliczenie VAT, MPP i art. 113</h2>
+          <div class="action-row">
+            <button id="copyBtn" type="button" class="btn-sm" data-text="copyBtn">Kopiuj</button>
+            <button id="csvBtn" type="button" class="btn-sm" data-text="csvBtn">Eksport CSV</button>
+            <button id="shareBtn" type="button" class="btn-sm" data-text="shareBtn">Udostępnij</button>
+            <button id="printBtn" type="button" class="btn-sm" data-text="printBtn">Drukuj A4</button>
           </div>
+        </div>
 
-          <div class="vat-hero-grid">
-            <div class="metric-box">
-              <span data-text="liveNet">Net</span>
-              <strong id="outNet" class="num" dir="ltr">0.00 PLN</strong>
-            </div>
-            <div class="metric-box">
-              <span id="outVatLabel">VAT (23%)</span>
-              <strong id="outVat" class="num" dir="ltr">0.00 PLN</strong>
-            </div>
-            <div class="metric-box is-emphasis">
-              <span data-text="liveGross">Gross</span>
-              <strong id="outGross" class="num accent-text" dir="ltr">0.00 PLN</strong>
-            </div>
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+
+        <div class="kpi-grid">
+          <div class="kpi kpi-primary">
+            <span class="kpi-label" data-text="kpiGross">Kwota brutto</span>
+            <strong id="kpiGrossVal" class="kpi-value">24 600,00 zł</strong>
           </div>
-
-          <div class="sub-panel">
-            <h3 class="sub-title" data-text="splitBankTitle">Split Payment Bank Allocation (MPP)</h3>
-            <div class="bank-split-list">
-              <div class="bank-row">
-                <span data-text="bankSettlementLabel">Settlement account (Net)</span>
-                <strong id="splitSettlement" class="num" dir="ltr">0.00 PLN</strong>
-              </div>
-              <div class="bank-row">
-                <span data-text="bankVatLabel">Dedicated VAT account (Tax)</span>
-                <strong id="splitVat" class="num" dir="ltr">0.00 PLN</strong>
-              </div>
-              <div class="bank-row is-total">
-                <span data-text="bankTotalLabel">Total payable (Gross)</span>
-                <strong id="splitTotal" class="num" dir="ltr">0.00 PLN</strong>
-              </div>
-            </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiNet">Kwota netto</span>
+            <strong id="kpiNetVal" class="kpi-value">20 000,00 zł</strong>
           </div>
-
-          <div class="sub-panel">
-            <div class="check-pills">
-              <span id="chkOver15k" class="check-pill">
-                <svg class="mini-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
-                <span data-text="checkOver15k">Gross &gt; 15,000.00 PLN</span>
-              </span>
-              <span id="chkAnnex15" class="check-pill">
-                <svg class="mini-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
-                <span data-text="checkAnnex15">Annex 15 item</span>
-              </span>
-              <span id="chkB2B" class="check-pill">
-                <svg class="mini-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
-                <span data-text="checkB2B">B2B (VAT active)</span>
-              </span>
-            </div>
-            <p id="mppVerdict" class="verdict-text"></p>
-            <div class="mpp-note-row">
-              <code class="mpp-phrase" dir="ltr">mechanizm podzielonej płatności</code>
-              <button id="copyMppNoteBtn" type="button" class="btn-secondary btn-compact" data-text="copyMppNote">Copy MPP invoice wording</button>
-            </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiVat">Kwota VAT</span>
+            <strong id="kpiVatVal" class="kpi-value">4 600,00 zł</strong>
           </div>
-
-          <div class="sub-panel">
-            <div class="exemption-head">
-              <h3 class="sub-title" data-text="exemptionHeading">Small Business VAT Exemption Monitor (Art. 113)</h3>
-              <span id="exemptionBadge" class="pill-badge is-ok">WITHIN LIMIT</span>
-            </div>
-            <div class="bar-track" aria-hidden="true">
-              <div id="exemptionBarFill" class="bar-fill"></div>
-            </div>
-            <div class="exemption-stats">
-              <div class="stat-item">
-                <span data-text="exemptionLimitLabel">Annual limit</span>
-                <strong id="exemptionLimitVal" class="num" dir="ltr">240,000.00 PLN</strong>
-                <small id="exemptionProRataNote" class="muted-note" hidden></small>
-              </div>
-              <div class="stat-item">
-                <span data-text="exemptionProjectedLabel">Projected YTD net (incl. this invoice)</span>
-                <strong id="exemptionProjectedVal" class="num" dir="ltr">172,195.13 PLN</strong>
-              </div>
-              <div class="stat-item">
-                <span id="exemptionHeadroomLabel" data-text="exemptionHeadroomLabel">Remaining net headroom</span>
-                <strong id="exemptionHeadroomVal" class="num" dir="ltr">67,804.87 PLN</strong>
-              </div>
-            </div>
-            <p id="exemptionVerdict" class="verdict-text"></p>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiMpp">Status MPP (art. 108a)</span>
+            <strong id="kpiMppVal" class="kpi-value">Obowiązkowy</strong>
           </div>
+        </div>
 
-          <p id="disclaimerMain" class="disclaimer" data-text="disclaimerMain"></p>
-        </article>
+        <div class="breakdown-block">
+          <h3 data-text="breakdownHeading">Szczegóły przelewu MPP i limitu art. 113</h3>
+          <dl class="kv-list">
+            <div><dt data-text="rowVatRate">Zastosowana stawka VAT</dt><dd id="rowVatRateVal">—</dd></div>
+            <div><dt data-text="rowSettlement">Rachunek rozliczeniowy (netto)</dt><dd id="rowSettlementVal">—</dd></div>
+            <div><dt data-text="rowVatAcct">Rachunek VAT (podatek)</dt><dd id="rowVatAcctVal">—</dd></div>
+            <div><dt data-text="rowOver15k">Próg MPP (&gt; 15 000,00 zł brutto)</dt><dd id="rowOver15kVal">—</dd></div>
+            <div><dt data-text="rowMppStatus">Mechanizm podzielonej płatności</dt><dd id="rowMppStatusVal">—</dd></div>
+            <div><dt data-text="rowInvoiceNote">Adnotacja na fakturze (KSeF P_18A)</dt><dd id="rowInvoiceNoteVal">—</dd></div>
+            <div><dt data-text="rowExLimit">Efektywny limit zwolnienia (art. 113)</dt><dd id="rowExLimitVal">—</dd></div>
+            <div><dt data-text="rowYtdProjected">Obrót narastająco z tą fakturą</dt><dd id="rowYtdProjectedVal">—</dd></div>
+            <div><dt data-text="rowExHeadroom">Pozostały zapas / przekroczenie</dt><dd id="rowExHeadroomVal">—</dd></div>
+            <div><dt data-text="rowExUsage">Wykorzystanie limitu art. 113</dt><dd id="rowExUsageVal">—</dd></div>
+          </dl>
+        </div>
+
+        <p id="toastStatus" class="toast-status" role="status" aria-live="polite"></p>
+        <div id="manualCopyBox" class="manual-copy-box" hidden>
+          <div class="section-head">
+            <label for="manualCopyArea" data-text="manualCopyLabel">Schowek zablokowany — zaznacz i skopiuj poniższy tekst:</label>
+            <button id="closeManualCopyBtn" type="button" class="btn-sm" data-text="close">Zamknij</button>
+          </div>
+          <textarea id="manualCopyArea" readonly rows="4"></textarea>
+        </div>
       </section>
     </div>
+
+    <section class="panel sources-panel" aria-labelledby="sourcesHeading">
+      <h2 id="sourcesHeading" data-text="sourcesHeading">Podstawa prawna (2026) i zakres wyliczeń</h2>
+      <p class="caveat" data-text="caveatText"></p>
+      <ul class="source-list">
+        <li><a href="https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU20040540535" target="_blank" rel="noopener noreferrer">ISAP / Sejm RP — Ustawa z dnia 11 marca 2004 r. o podatku od towarów i usług (art. 41, 146ef, 108a, 113, Zał. nr 15)</a></li>
+        <li><a href="https://www.podatki.gov.pl/vat/bezpieczna-transakcja/mechanizm-podzielonej-platnosci-mpp/" target="_blank" rel="noopener noreferrer">Podatki.gov.pl (Ministerstwo Finansów) — Mechanizm podzielonej płatności (MPP / Split Payment, próg &gt; 15 000 zł brutto)</a></li>
+        <li><a href="https://www.podatki.gov.pl/vat/" target="_blank" rel="noopener noreferrer">Podatki.gov.pl (Ministerstwo Finansów) — Zwolnienie podmiotowe z VAT (art. 113: 240 000 zł netto od 2026 r.)</a></li>
+      </ul>
+    </section>
   </main>
 
-  <dialog aria-labelledby="guide">
-    <form method="dialog">
-      <h2 id="guide" data-text="help">Help &amp; Tax Rules</h2>
-      <button id="close" aria-label="Close">×</button>
-    </form>
-
-    <div class="dialog-controls">
-      <div class="lang-row">
-        <label for="language" data-text="language">Language</label>
-        <select id="language" aria-label="Language"></select>
-      </div>
-      <button id="share" type="button" data-text="share">Share</button>
+  <dialog id="aboutDialog" aria-labelledby="aboutTitle">
+    <div class="dialog-head">
+      <h2 id="aboutTitle" data-text="about">O aplikacji</h2>
+      <button id="closeAboutBtn" type="button" class="btn-sm" data-text="close">Zamknij</button>
     </div>
-
-    <section class="help-section">
-      <h3 data-text="rulesHeading">Poland 2025–2026 Legal Basis</h3>
-      <p data-text="rulesMppNote"></p>
-      <p data-text="rulesLimitNote"></p>
-    </section>
-
-    <section class="help-section">
-      <h3 data-text="regionHeading">Regional Scope &amp; Disclaimer</h3>
-      <p data-text="regionNotice"></p>
-    </section>
-
+    <p data-text="aboutBody"></p>
     <!-- web:install -->
-    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <button id="update" type="button" data-text="checkUpdate" hidden>Sprawdź i zainstaluj aktualizację</button>
     <p data-text="browserUpdates"></p>
     <span id="updateStatus" role="status"></span>
-    <a id="offline" href="./offline.html" download="pl-vat-split.html">
-      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
-    </a>
-    <p data-text="downloadHelp"></p>
     <details id="versions">
-      <summary data-text="pastTitle">Version history</summary>
-      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <summary data-text="pastTitle">Historia wersji</summary>
+      <div class="current-version"><span data-text="pastCurrent">Obecna wersja</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
       <p data-text="pastHint"></p>
       <p id="versionNotice" role="status" hidden></p>
       <ul id="pastVersions"></ul>
-      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Pokaż wszystkie wersje</button>
     </details>
-    <h3>iPhone / iPad</h3>
-    <p data-text="installApple"></p>
-    <h3>Android</h3>
-    <p data-text="installAndroid"></p>
     <!-- /web:install -->
-
-    <footer>
+    <footer class="dialog-footer">
       <p data-text="author"></p>
       <div class="footer-links">
-        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pl-vat-split&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Więcej aplikacji od TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pl-vat-split&amp;lang=pl" target="_blank" rel="noopener noreferrer" data-text="feedback">Zgłoś błąd / sugestię / pomysł</a>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
       </div>
     </footer>
   </dialog>
-
-  <div id="toast" popover="manual" role="status" aria-live="polite">
-    <span id="toastText"></span>
-    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
-  </div>
 </body>
 </html>

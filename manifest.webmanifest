@@ -1,22 +1,29 @@
 {
-  "name": "PL VAT 23% & MPP Check",
+  "name": "PL VAT 23% & MPP (Poland)",
   "short_name": "PL VAT & MPP",
-  "lang": "en",
-  "start_url": "./",
+  "description": "Poland 2026 VAT (23%/8%/5%/0%) net/gross split in exact grosze, mandatory Split Payment (MPP > PLN 15,000.00 B2B Annex 15, Art. 108a), and Art. 113 VAT exemption monitor (PLN 240,000 in 2026 / PLN 200,000 in 2025).",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f3ec",
-  "theme_color": "#f5f3ec",
+  "background_color": "#f7f7f4",
+  "theme_color": "#b91c1c",
   "icons": [
+    {
+      "src": "./icons/app-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
     {
       "src": "./icons/app-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
       "src": "./icons/app-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

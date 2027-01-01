@@ -1,0 +1,124 @@
+{
+  "appId": "pl-vat-split",
+  "defaultEvaluationDate": "2026-06-01",
+  "defaults": {
+    "amountPln": "20000.00",
+    "calcDirection": "netToGross",
+    "vatRatePct": "23",
+    "isB2B": "yes",
+    "isAnnex15": "yes",
+    "exemptionYear": "2026",
+    "ytdNetPln": "160000.00",
+    "activeDays": "365",
+    "excludedSector": "no"
+  },
+  "r230Probes": {
+    "amount": {
+      "digits": 2,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": false,
+      "allowSpaceGrouping": false,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "grouped": [
+        "15,000.01",
+        null
+      ],
+      "min": "0",
+      "max": "100000000000",
+      "extra": [
+        ["0", 0],
+        ["15000.00", 1500000],
+        ["15000.01", 1500001],
+        ["20000.00", 2000000],
+        ["-0.01", null],
+        ["15000.001", null]
+      ],
+      "basis": "PL-VAT-PLN: Strict non-negative PLN parser (0.00..1000000000.00, 2dp grosze, ungrouped, unsigned)"
+    },
+    "fields": {
+      "amountField": {
+        "field": "amountPln",
+        "outputId": "grossGrosze",
+        "evaluationDate": "2026-06-01",
+        "valid": ["20000.00", 2460000],
+        "cases": [["", null], ["-0.01", null], ["1000000000.01", null], ["20,000.00", null], ["20000.123", null]],
+        "basis": "Invoice amount in PLN (0.00..1000000000.00, ungrouped, <=2dp)"
+      },
+      "ytdNetField": {
+        "field": "ytdNetPln",
+        "outputId": "projectedYtdNetGrosze",
+        "evaluationDate": "2026-06-01",
+        "valid": ["160000.00", 18000000],
+        "cases": [["", null], ["-1.00", null], ["1000000000.01", null], ["160,000.00", null], ["160000.999", null]],
+        "basis": "Prior YTD net turnover in PLN (0.00..1000000000.00, ungrouped, <=2dp)"
+      },
+      "activeDaysField": {
+        "field": "activeDays",
+        "outputId": "effectiveExemptionLimitGrosze",
+        "evaluationDate": "2026-06-01",
+        "valid": ["365", 24000000],
+        "cases": [["", null], ["0", null], ["366", null], ["-1", null], ["182.5", null]],
+        "basis": "Active calendar days in tax year (integer 1..365 for Art. 113 ust. 9 pro-rata)"
+      }
+    },
+    "boundaries": {
+      "mpp15kCliff": {
+        "field": "amountPln",
+        "outputId": "mppMandatory",
+        "evaluationDate": "2026-06-01",
+        "before": ["12195.11", false],
+        "at": ["12195.12", false],
+        "after": ["12195.13", true],
+        "basis": "Art. 108a ust. 1a MPP threshold (23% net->gross): net 12,195.11 (gross 14,999.99) & 12,195.12 (gross 15,000.00) voluntary; 12,195.13 (gross 15,000.01) mandatory"
+      },
+      "art113Limit2026": {
+        "field": "ytdNetPln",
+        "outputId": "exemptionExceeded",
+        "evaluationDate": "2026-06-01",
+        "before": ["219999.99", false],
+        "at": ["220000.00", false],
+        "after": ["220000.01", true],
+        "basis": "Art. 113 ust. 1 2026 limit 240,000.00 PLN net: 220,000.00 + 20,000.00 = 240,000.00 within limit; +0.01 exceeds"
+      }
+    }
+  },
+  "cases": [
+    ["O01", "LAW-SPEC Case 1: 23% Net 10,000 -> VAT 2,300, Gross 12,300, MPP voluntary", {"amountPln": "10000.00"}, {"netGrosze": 1000000, "vatGrosze": 230000, "grossGrosze": 1230000, "over15k": false, "mppMandatory": false, "mppVoluntary": true}, "10000 * 23% = 2300 VAT; gross 12300 <= 15000 -> voluntary MPP"],
+    ["O02", "LAW-SPEC Case 2 (Default): 23% Net 20,000 -> VAT 4,600, Gross 24,600, MPP mandatory", {}, {"vatRateNum": 23, "netGrosze": 2000000, "vatGrosze": 460000, "grossGrosze": 2460000, "settlementAccountGrosze": 2000000, "vatAccountGrosze": 460000, "over15k": true, "exact15k": false, "mppMandatory": true, "mppVoluntary": false, "effectiveExemptionLimitGrosze": 24000000, "projectedYtdNetGrosze": 18000000, "exemptionHeadroomGrosze": 6000000, "exemptionExceeded": false, "exemptionUsageBps": 7500}, "20000 * 23% = 4600; gross 24600 > 15000 B2B Annex 15 -> mandatory MPP; YTD 180k/240k = 75.00%"],
+    ["O03", "LAW-SPEC Case 3: Gross->Net 23% Gross 18,450 -> Net 15,000, VAT 3,450, MPP mandatory", {"amountPln": "18450.00", "calcDirection": "grossToNet"}, {"netGrosze": 1500000, "vatGrosze": 345000, "grossGrosze": 1845000, "over15k": true, "mppMandatory": true, "mppVoluntary": false}, "18450 / 1.23 = 15000 net; VAT = 3450; gross > 15000 -> mandatory MPP"],
+    ["O04", "LAW-SPEC Case 4: Reduced 8% Net 20,000 -> VAT 1,600, Gross 21,600, MPP mandatory", {"amountPln": "20000.00", "vatRatePct": "8"}, {"vatRateNum": 8, "netGrosze": 2000000, "vatGrosze": 160000, "grossGrosze": 2160000, "over15k": true, "mppMandatory": true}, "20000 * 8% = 1600 VAT; gross 21600 > 15000 -> mandatory MPP"],
+    ["O05", "LAW-SPEC Case 5: Super-reduced 5% Net 30,000 non-Annex 15 -> VAT 1,500, Gross 31,500, MPP voluntary", {"amountPln": "30000.00", "vatRatePct": "5", "isAnnex15": "no"}, {"vatRateNum": 5, "netGrosze": 3000000, "vatGrosze": 150000, "grossGrosze": 3150000, "over15k": true, "mppMandatory": false, "mppVoluntary": true}, "30000 * 5% = 1500 VAT; not Annex 15 -> voluntary MPP"],
+    ["O06", "LAW-SPEC Case 6 (T2 Fix): Statutory 0% Net 20,000 -> VAT 0, Gross 20,000, MPP not applicable", {"amountPln": "20000.00", "vatRatePct": "0"}, {"vatRateNum": 0, "netGrosze": 2000000, "vatGrosze": 0, "grossGrosze": 2000000, "over15k": true, "mppMandatory": false, "mppVoluntary": false}, "0% statutory export/WDT rate: VAT=0 -> no VAT to split"],
+    ["O07", "Statutory 0% Gross->Net 25,000 -> Net 25,000, VAT 0, MPP not applicable", {"amountPln": "25000.00", "calcDirection": "grossToNet", "vatRatePct": "0"}, {"vatRateNum": 0, "netGrosze": 2500000, "vatGrosze": 0, "grossGrosze": 2500000, "mppMandatory": false, "mppVoluntary": false}, "0% gross->net identity: net = gross = 25000, VAT = 0"],
+    ["O08", "MPP Cliff Before: Gross 14,999.99 (23% B2B Annex 15) -> MPP voluntary", {"amountPln": "14999.99", "calcDirection": "grossToNet"}, {"grossGrosze": 1499999, "netGrosze": 1219511, "vatGrosze": 280488, "over15k": false, "exact15k": false, "mppMandatory": false, "mppVoluntary": true}, "1499999 * 100 / 123 = 1219511.38 -> 1219511; VAT 280488; <=15000"],
+    ["O09", "MPP Cliff Exact: Gross 15,000.00 (23% B2B Annex 15) -> exact15k=true, MPP voluntary", {"amountPln": "15000.00", "calcDirection": "grossToNet"}, {"grossGrosze": 1500000, "netGrosze": 1219512, "vatGrosze": 280488, "over15k": false, "exact15k": true, "mppMandatory": false, "mppVoluntary": true}, "1500000 * 100 / 123 = 1219512.195 -> 1219512; exact 15,000.00 not > 15,000"],
+    ["O10", "MPP Cliff After: Gross 15,000.01 (23% B2B Annex 15) -> MPP mandatory", {"amountPln": "15000.01", "calcDirection": "grossToNet"}, {"grossGrosze": 1500001, "netGrosze": 1219513, "vatGrosze": 280488, "over15k": true, "exact15k": false, "mppMandatory": true, "mppVoluntary": false}, "1500001 * 100 / 123 = 1219513.008 -> 1219513; > 15,000 -> mandatory MPP"],
+    ["O11", "B2C transaction above 15k (isB2B=no) -> MPP not applicable", {"amountPln": "20000.00", "isB2B": "no", "isAnnex15": "yes"}, {"grossGrosze": 2460000, "over15k": true, "mppMandatory": false, "mppVoluntary": false}, "B2C consumers cannot use mandatory or voluntary MPP"],
+    ["O12", "B2C non-Annex 15 below 15k -> MPP not applicable", {"amountPln": "1000.00", "isB2B": "no", "isAnnex15": "no"}, {"netGrosze": 100000, "vatGrosze": 23000, "grossGrosze": 123000, "mppMandatory": false, "mppVoluntary": false}, "1000 + 230 = 1230; B2C -> no MPP"],
+    ["O13", "Zero invoice amount -> all VAT outputs 0, MPP not applicable", {"amountPln": "0.00", "ytdNetPln": "0.00"}, {"netGrosze": 0, "vatGrosze": 0, "grossGrosze": 0, "mppMandatory": false, "mppVoluntary": false, "projectedYtdNetGrosze": 0, "exemptionHeadroomGrosze": 24000000, "exemptionExceeded": false, "exemptionUsageBps": 0}, "Zero invoice -> zero VAT, no MPP, 0% exemption usage"],
+    ["O14", "Gross->Net 8% exact: Gross 10,800 -> Net 10,000, VAT 800", {"amountPln": "10800.00", "calcDirection": "grossToNet", "vatRatePct": "8"}, {"netGrosze": 1000000, "vatGrosze": 80000, "grossGrosze": 1080000, "mppMandatory": false, "mppVoluntary": true}, "10800 / 1.08 = 10000 net; VAT = 800"],
+    ["O15", "Gross->Net 8% mandatory MPP: Gross 21,600 -> Net 20,000, VAT 1,600", {"amountPln": "21600.00", "calcDirection": "grossToNet", "vatRatePct": "8"}, {"netGrosze": 2000000, "vatGrosze": 160000, "grossGrosze": 2160000, "mppMandatory": true}, "21600 / 1.08 = 20000; gross > 15000 -> mandatory MPP"],
+    ["O16", "Gross->Net 5% exact: Gross 21,000 -> Net 20,000, VAT 1,000, MPP mandatory", {"amountPln": "21000.00", "calcDirection": "grossToNet", "vatRatePct": "5"}, {"netGrosze": 2000000, "vatGrosze": 100000, "grossGrosze": 2100000, "mppMandatory": true}, "21000 / 1.05 = 20000; VAT 1000; B2B Annex 15 > 15k -> mandatory"],
+    ["O17", "Net->Gross 23% HALF_UP rounding up: Net 0.03 -> VAT 0.01, Gross 0.04", {"amountPln": "0.03", "calcDirection": "netToGross", "vatRatePct": "23"}, {"netGrosze": 3, "vatGrosze": 1, "grossGrosze": 4}, "3 * 23 / 100 = 0.69 -> HALF_UP 1 gr"],
+    ["O18", "Net->Gross 23% HALF_UP exact .50 tie: Net 0.50 -> VAT 0.12 (11.5 gr -> 12 gr)", {"amountPln": "0.50", "calcDirection": "netToGross", "vatRatePct": "23"}, {"netGrosze": 50, "vatGrosze": 12, "grossGrosze": 62}, "50 * 23 / 100 = 11.5 -> HALF_UP 12 gr"],
+    ["O19", "Net->Gross 5% HALF_UP exact .50 tie: Net 0.10 -> VAT 0.01 (0.5 gr -> 1 gr)", {"amountPln": "0.10", "calcDirection": "netToGross", "vatRatePct": "5"}, {"netGrosze": 10, "vatGrosze": 1, "grossGrosze": 11}, "10 * 5 / 100 = 0.5 -> HALF_UP 1 gr"],
+    ["O20", "Net->Gross 8% HALF_UP rounding down: Net 123.45 -> VAT 9.88, Gross 133.33", {"amountPln": "123.45", "calcDirection": "netToGross", "vatRatePct": "8"}, {"netGrosze": 12345, "vatGrosze": 988, "grossGrosze": 13333}, "12345 * 8 / 100 = 987.6 -> HALF_UP 988 gr"],
+    ["O21", "Gross->Net 23% rounding: Gross 100.00 -> Net 81.30, VAT 18.70", {"amountPln": "100.00", "calcDirection": "grossToNet", "vatRatePct": "23"}, {"netGrosze": 8130, "vatGrosze": 1870, "grossGrosze": 10000}, "10000 * 100 / 123 = 8130.08 -> 8130; VAT = 1870"],
+    ["O22", "Gross->Net 8% rounding: Gross 100.00 -> Net 92.59, VAT 7.41", {"amountPln": "100.00", "calcDirection": "grossToNet", "vatRatePct": "8"}, {"netGrosze": 9259, "vatGrosze": 741, "grossGrosze": 10000}, "10000 * 100 / 108 = 9259.259 -> 9259; VAT = 741"],
+    ["O23", "Gross->Net 5% rounding: Gross 100.00 -> Net 95.24, VAT 4.76", {"amountPln": "100.00", "calcDirection": "grossToNet", "vatRatePct": "5"}, {"netGrosze": 9524, "vatGrosze": 476, "grossGrosze": 10000}, "10000 * 100 / 105 = 9523.809 -> 9524; VAT = 476"],
+    ["O24", "Net->Gross 23% exact 15,000.00 gross boundary: Net 12,195.12 -> VAT 2,804.88, Gross 15,000.00", {"amountPln": "12195.12", "calcDirection": "netToGross", "vatRatePct": "23"}, {"netGrosze": 1219512, "vatGrosze": 280488, "grossGrosze": 1500000, "exact15k": true, "mppMandatory": false, "mppVoluntary": true}, "1219512 * 23 / 100 = 280487.76 -> 280488; gross = 1500000 exact -> voluntary"],
+    ["O25", "Net->Gross 23% 1 gr over boundary: Net 12,195.13 -> VAT 2,804.88, Gross 15,000.01, MPP mandatory", {"amountPln": "12195.13", "calcDirection": "netToGross", "vatRatePct": "23"}, {"netGrosze": 1219513, "vatGrosze": 280488, "grossGrosze": 1500001, "over15k": true, "mppMandatory": true}, "1219513 * 23 / 100 = 280487.99 -> 280488; gross = 1500001 -> mandatory MPP"],
+    ["O26", "Art. 113 2026 exact limit 240,000.00 PLN -> within limit (headroom 0)", {"amountPln": "20000.00", "ytdNetPln": "220000.00", "exemptionYear": "2026"}, {"effectiveExemptionLimitGrosze": 24000000, "projectedYtdNetGrosze": 24000000, "exemptionHeadroomGrosze": 0, "exemptionExceeded": false, "exemptionUsageBps": 10000}, "220k + 20k = 240k exact <= 240k -> not exceeded"],
+    ["O27", "Art. 113 2026 exceeded by 1 gr (240,000.01 PLN)", {"amountPln": "20000.01", "ytdNetPln": "220000.00", "exemptionYear": "2026"}, {"effectiveExemptionLimitGrosze": 24000000, "projectedYtdNetGrosze": 24000001, "exemptionHeadroomGrosze": -1, "exemptionExceeded": true}, "220k + 20000.01 = 240000.01 > 240k -> exceeded by 1 gr"],
+    ["O28", "Art. 113 2025 historical limit 200,000.00 PLN exact -> within limit", {"amountPln": "20000.00", "ytdNetPln": "180000.00", "exemptionYear": "2025"}, {"effectiveExemptionLimitGrosze": 20000000, "projectedYtdNetGrosze": 20000000, "exemptionHeadroomGrosze": 0, "exemptionExceeded": false, "exemptionUsageBps": 10000}, "2025 limit 200k: 180k + 20k = 200k exact"],
+    ["O29", "Art. 113 2025 exceeded (210,000.00 PLN vs 200,000.00 limit)", {"amountPln": "20000.00", "ytdNetPln": "190000.00", "exemptionYear": "2025"}, {"effectiveExemptionLimitGrosze": 20000000, "projectedYtdNetGrosze": 21000000, "exemptionHeadroomGrosze": -1000000, "exemptionExceeded": true, "exemptionUsageBps": 10500}, "2025 limit 200k: 210k exceeds by 10,000 PLN (105.00%)"],
+    ["O30", "Art. 113 ust. 9 mid-year pro-rata 2026 (184 active days: Jul 1–Dec 31)", {"amountPln": "20000.00", "ytdNetPln": "100000.00", "exemptionYear": "2026", "activeDays": "184"}, {"effectiveExemptionLimitGrosze": 12098630, "projectedYtdNetGrosze": 12000000, "exemptionHeadroomGrosze": 98630, "exemptionExceeded": false}, "24000000 * 184 / 365 = 12098630.137 -> 12098630 (120,986.30 PLN); headroom 986.30 PLN"],
+    ["O31", "Art. 113 ust. 9 mid-year pro-rata 2026 exceeded (100 active days)", {"amountPln": "20000.00", "ytdNetPln": "50000.00", "exemptionYear": "2026", "activeDays": "100"}, {"effectiveExemptionLimitGrosze": 6575342, "projectedYtdNetGrosze": 7000000, "exemptionHeadroomGrosze": -424658, "exemptionExceeded": true}, "24000000 * 100 / 365 = 6575342.465 -> 6575342 (65,753.42 PLN); 70k exceeds by 4,246.58 PLN"],
+    ["O32", "Art. 113 ust. 13 excluded sector -> exemptionExceeded=true even at 0 YTD", {"amountPln": "1000.00", "ytdNetPln": "0.00", "excludedSector": "yes"}, {"projectedYtdNetGrosze": 100000, "exemptionHeadroomGrosze": 23900000, "exemptionExceeded": true}, "Art. 113 ust. 13 excluded sector requires VAT registration from first sale"],
+    ["O33", "Large B2B invoice: 23% Net 500,000 -> VAT 115,000, Gross 615,000, MPP mandatory", {"amountPln": "500000.00", "ytdNetPln": "0.00"}, {"netGrosze": 50000000, "vatGrosze": 11500000, "grossGrosze": 61500000, "mppMandatory": true, "exemptionExceeded": true}, "500k * 23% = 115k VAT; gross 615k -> mandatory MPP & exceeds 240k Art. 113"],
+    ["O34", "2026 window end date 2026-12-31 parity check", {}, {"netGrosze": 2000000, "vatGrosze": 460000, "grossGrosze": 2460000, "mppMandatory": true, "effectiveExemptionLimitGrosze": 24000000}, "Last day of 2026 window (2026-12-31) uses pl-vat-split-2026", "2026-12-31"]
+  ]
+}

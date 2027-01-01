@@ -1,0 +1,14 @@
+{
+  "shellVersion": "1.1.0-shell",
+  "slug": "pl-vat-split",
+  "defaultLang": "pl",
+  "accent": "#b91c1c",
+  "accentSoft": "#fef2f2",
+  "hashes": {
+    "calc-shell.js": "b0179bcbbbf1a5904df55312889423a5b1330aedc36fe9255d317654d29b877f",
+    "sw.js": "4121ee511574f85d4899cd284b51e46ce4edcaf854192abe89a7be6e8e3f7eb6",
+    "site.js": "907ee9b233c9ad61794e5e36cf9937a25356212e11e391e03e7ad9d39fb8cb56",
+    "download.js": "d77bc0951577f616fe61e6e953c878d6f7851c1bfe49790381624c44b1a7f5af",
+    "style.css": "5a6c8a1730b69ee704306ce666df4b452930e2cb09b3f3e3f8326e9b115a6dbf"
+  }
+}
